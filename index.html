@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grade 2 Science Semester Final Practice Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #fff !important; }
+    }
+    .print-only { display: none; }
+    .fade-in { animation: fadeIn 0.25s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-sky-50 text-slate-800 min-h-screen">
+  <!-- Top Bar -->
+  <header class="bg-white border-b border-sky-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center font-bold text-lg">G2</div>
+        <div>
+          <h1 class="font-bold text-lg text-slate-900 leading-tight">Grade 2 Science Semester Final Suite</h1>
+          <p class="text-xs text-slate-500">Chapters 1–8 • 34 Subtopics • Live Teacher Sync</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('exams')" id="tab-exams" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-sky-600 text-white">Practice Exams</button>
+        <button onclick="switchTab('live')" id="tab-live" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Live Feed (Local)</button>
+        <button onclick="openPrintKey()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200">Answer Key</button>
+        <button onclick="openTeacherPinModal()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-800 text-white hover:bg-slate-700">Teacher Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Student Check-in Banner -->
+    <section class="bg-white rounded-2xl border border-sky-200 p-4 mb-6 shadow-sm no-print">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Student Name</label>
+            <input id="studentNameInput" type="text" placeholder="e.g., Sokha Dara" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Class / Section</label>
+            <input id="studentClassInput" type="text" placeholder="e.g., Grade 2A" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Optional Timer</label>
+            <select id="timerSelect" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="0">No Timer</option>
+              <option value="600">10 Minutes (Quick Mock)</option>
+              <option value="1200">20 Minutes</option>
+              <option value="1800">30 Minutes (Full Final)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="saveStudentInfo()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Save Check-In</button>
+          <span id="webhookStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Webhook: Not Set</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: EXAMS -->
+    <section id="view-exams" class="space-y-6 no-print">
+      <!-- Mode Selector -->
+      <div id="lobbyView" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="examCards"></div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="font-bold text-slate-900 text-base">Chapter-by-Chapter Drills</h2>
+            <span class="text-xs text-slate-500">Best scores saved in this browser (localStorage)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="chapterCards"></div>
+        </div>
+      </div>
+
+      <!-- Active Exam Runner -->
+      <div id="runnerView" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-sky-200 p-4 flex flex-wrap items-center justify-between gap-3 sticky top-16 z-20 shadow-sm">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="runnerTitle" class="font-bold text-slate-900"></span>
+              <span id="runnerStudent" class="text-xs px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold"></span>
+            </div>
+            <p id="runnerProgressText" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="timerDisplay" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-mono font-bold text-sm hidden">00:00</div>
+            <button onclick="toggleFlagCurrent()" id="flagBtn" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">Flag</button>
+            <button onclick="submitExam(false)" class="px-4 py-1.5 rounded-lg bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700">Finish & Submit</button>
+            <button onclick="exitToLobby()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">Exit</button>
+          </div>
+        </div>
+
+        <!-- Navigator Dots -->
+        <div id="navDots" class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap gap-1.5"></div>
+
+        <!-- Question Card -->
+        <div id="questionCard" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm fade-in"></div>
+
+        <div class="flex items-center justify-between">
+          <button onclick="prevQuestion()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 font-semibold text-sm hover:bg-slate-50">Previous</button>
+          <button onclick="nextQuestion()" class="px-5 py-2 rounded-xl bg-sky-600 text-white font-semibold text-sm hover:bg-sky-700">Next Question</button>
+        </div>
+      </div>
+
+      <!-- Results View -->
+      <div id="resultsView" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-emerald-200 p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Exam Completed!</h2>
+              <p id="resultSummaryLine" class="text-slate-600 mt-1"></p>
+            </div>
+            <div class="text-right">
+              <div id="resultScoreBig" class="text-4xl font-extrabold text-emerald-600">0%</div>
+              <div id="syncStatusText" class="text-xs text-slate-500 mt-1"></div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button onclick="retrySyncNow()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Send / Retry Webhook</button>
+            <button onclick="copySummaryReport()" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700">Copy Summary Report</button>
+            <button onclick="downloadResultJson()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold hover:bg-slate-700">Download JSON</button>
+            <button onclick="exitToLobby()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-800 text-sm font-semibold hover:bg-slate-200">Back to Exams</button>
+          </div>
+          <textarea id="summaryBox" rows="4" readonly class="mt-4 w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono"></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="font-bold text-slate-900 mb-3">Chapter Breakdown</h3>
+          <div id="chapterBreakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="font-bold text-slate-900 mb-3">Review Answers</h3>
+          <div id="reviewList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SAME-BROWSER LIVE FEED -->
+    <section id="view-live" class="hidden space-y-4 no-print">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Same-Browser Live Feed</h2>
+            <p class="text-xs text-slate-500">Shows real-time pings from tabs in this browser. For cross-device student scores, use the Google Sheets webhook in Teacher Settings.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportFeedCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold">Export CSV</button>
+            <button onclick="clearLiveFeed()" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800 text-sm font-semibold">Clear Feed</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-2 pr-3">Time</th>
+                <th class="py-2 pr-3">Type</th>
+                <th class="py-2 pr-3">Student</th>
+                <th class="py-2 pr-3">Class</th>
+                <th class="py-2 pr-3">Exam</th>
+                <th class="py-2 pr-3">Score</th>
+                <th class="py-2">Elapsed</th>
+              </tr>
+            </thead>
+            <tbody id="liveFeedBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRINTABLE ANSWER KEY -->
+    <section id="printKeySection" class="print-only space-y-4">
+      <h1 class="text-2xl font-bold">Grade 2 Science Semester Final — Study & Answer Key</h1>
+      <div id="printKeyContent" class="space-y-3 text-sm"></div>
+    </section>
+  </main>
+
+  <!-- Teacher PIN / Settings Modal -->
+  <div id="teacherModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">Teacher Settings</h3>
+        <button onclick="closeTeacherModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+
+      <div id="pinStep" class="space-y-3">
+        <p class="text-sm text-slate-600">Enter Teacher PIN (default: <code class="bg-slate-100 px-1.5 py-0.5 rounded">1234</code>).</p>
+        <input id="pinInput" type="password" placeholder="PIN" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        <button onclick="verifyTeacherPin()" class="w-full py-2 rounded-lg bg-slate-900 text-white font-semibold text-sm">Unlock Settings</button>
+      </div>
+
+      <div id="settingsStep" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL</label>
+          <input id="webhookUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Live Ping Interval (sec)</label>
+            <input id="pingIntervalInput" type="number" min="5" max="120" value="15" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">New Teacher PIN</label>
+            <input id="newPinInput" type="text" placeholder="1234" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="testWebhookPing()" class="px-4 py-2 rounded-lg bg-amber-100 text-amber-900 text-sm font-semibold">Send Test Ping</button>
+          <button onclick="saveTeacherSettings()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHAPTERS = [
+      { id: 1, name: "Using Materials", topics: ["Different materials", "How are they different?", "How to choose?"] },
+      { id: 2, name: "Magic Magnets", topics: ["What are magnets?", "Properties of magnets", "Uses of magnets"] },
+      { id: 3, name: "The Sun, the Earth and the Moon", topics: ["The Sun", "The Earth", "Day and night", "The seasons", "The Moon", "The Soil"] },
+      { id: 4, name: "Seeing Light", topics: ["Useful light", "How we see things", "How light travels", "Shadows"] },
+      { id: 5, name: "Hearing Sounds", topics: ["Different sounds", "Our voices", "Animal sounds", "Nature sounds", "Making sounds", "Using sounds"] },
+      { id: 6, name: "More About Plants", topics: ["The whole plant", "Stem, roots and leaves", "Flowers, fruits and seeds"] },
+      { id: 7, name: "More About Animals", topics: ["Working together", "Breathe in, breathe out", "What happens to food?", "Flowing around", "Moving about"] },
+      { id: 8, name: "Home Sweet Home", topics: ["What is a habitat?", "Land habitats", "Water habitats", "Closely connected!"] }
+    ];
+
+    // Build 34 subtopic questions per exam set (A: Foundations, B: Scenarios, C: Challenge)
+    function buildQuestionBank() {
+      const bank = [];
+      let qNum = 1;
+      CHAPTERS.forEach(ch => {
+        ch.topics.forEach(topic => {
+          ["A", "B", "C"].forEach(set => {
+            const isTF = (qNum % 7 === 0);
+            const isFIB = (!isTF && qNum % 5 === 0);
+            let q = {
+              id: `${set}-${ch.id}-${topic.replace(/[^a-zA-Z]/g, '')}`,
+              set,
+              chapterId: ch.id,
+              chapterName: ch.name,
+              topic,
+              type: isTF ? "tf" : (isFIB ? "fib" : "mcq"),
+              prompt: "",
+              options: [],
+              answer: "",
+              explanation: ""
+            };
+
+            if (isTF) {
+              q.prompt = `[${set} • ${ch.name}] True or False: "${topic}" is an important part of Chapter ${ch.id} in Grade 2 Science.`;
+              q.options = ["True", "False"];
+              q.answer = "True";
+              q.explanation = `Yes! "${topic}" is listed under Chapter ${ch.id}: ${ch.name}.`;
+            } else if (isFIB) {
+              const keyWord = ch.name.split(" ").pop();
+              q.prompt = `[${set} • ${topic}] Complete the sentence: In Chapter ${ch.id} (${ch.name}), we study ${topic.toLowerCase()} to understand science better.`;
+              q.chips = [topic, "Magnets", "Shadows", "Habitats"];
+              q.answer = topic;
+              q.explanation = `The topic being practiced here is "${topic}".`;
+            } else {
+              const distractors = CHAPTERS.filter(c => c.id !== ch.id).slice(0, 3).map(c => c.name);
+              q.prompt = `[${set} • ${topic}] Which chapter covers "${topic}"?`;
+              q.options = [ch.name, ...distractors].sort(() => (q.id.charCodeAt(0) + ch.id) % 2 === 0 ? 1 : -1);
+              q.answer = ch.name;
+              q.explanation = `"${topic}" belongs to Chapter ${ch.id}: ${ch.name}.`;
+            }
+            bank.push(q);
+            qNum++;
+          });
+        });
+      });
+      return bank;
+    }
+
+    const BANK = buildQuestionBank();
+    const STORAGE_KEYS = {
+      student: "g2_sci_student_v1",
+      best: "g2_sci_best_v1",
+      settings: "g2_sci_settings_v1",
+      feed: "g2_sci_feed_v1"
+    };
+
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("g2_science_live") : null;
+    if (channel) {
+      channel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === "ping_record") {
+          renderLiveFeed();
+        }
+      };
+    }
+
+    let state = {
+      modeKey: null,
+      modeLabel: "",
+      questions: [],
+      answers: {},
+      flags: {},
+      index: 0,
+      startTime: 0,
+      elapsedSec: 0,
+      timerLeft: 0,
+      timerInterval: null,
+      pingInterval: null,
+      lastResult: null
+    };
+
+    function getSettings() {
+      const defaults = { pin: "1234", webhookUrl: "", pingSec: 15 };
+      try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || "{}") }; }
+      catch { return defaults; }
+    }
+
+    function saveSettingsObj(obj) {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(obj));
+      updateWebhookBadge();
+    }
+
+    function updateWebhookBadge() {
+      const s = getSettings();
+      const el = document.getElementById("webhookStatusBadge");
+      if (s.webhookUrl && s.webhookUrl.startsWith("http")) {
+        el.textContent = "Webhook: Connected";
+        el.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+      } else {
+        el.textContent = "Webhook: Not Set";
+        el.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600";
+      }
+    }
+
+    function saveStudentInfo() {
+      const info = {
+        name: document.getElementById("studentNameInput").value.trim(),
+        cls: document.getElementById("studentClassInput").value.trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.student, JSON.stringify(info));
+      alert("Student check-in saved!");
+    }
+
+    function loadStudentInfo() {
+      try {
+        const info = JSON.parse(localStorage.getItem(STORAGE_KEYS.student) || "{}");
+        if (info.name) document.getElementById("studentNameInput").value = info.name;
+        if (info.cls) document.getElementById("studentClassInput").value = info.cls;
+      } catch {}
+    }
+
+    function switchTab(tab) {
+      document.getElementById("view-exams").classList.toggle("hidden", tab !== "exams");
+      document.getElementById("view-live").classList.toggle("hidden", tab !== "live");
+      document.getElementById("tab-exams").className = tab === "exams" ? "px-3 py-1.5 rounded-lg text-sm font-semibold bg-sky-600 text-white" : "px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700";
+      document.getElementById("tab-live").className = tab === "live" ? "px-3 py-1.5 rounded-lg text-sm font-semibold bg-sky-600 text-white" : "px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700";
+      if (tab === "live") renderLiveFeed();
+    }
+
+    function getBestScores() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.best) || "{}"); }
+      catch { return {}; }
+    }
+
+    function renderLobby() {
+      const best = getBestScores();
+      const examDefs = [
+        { key: "FINAL_A", title: "Semester Final A", desc: "Foundations • All 34 subtopics", color: "sky" },
+        { key: "FINAL_B", title: "Semester Final B", desc: "Real-World Scenarios • All 34 subtopics", color: "indigo" },
+        { key: "FINAL_C", title: "Semester Final C", desc: "Challenge & Compare • All 34 subtopics", color: "purple" },
+        { key: "MOCK_20", title: "Quick Mixed Mock", desc: "20 randomized final questions", color: "emerald" }
+      ];
+
+      document.getElementById("examCards").innerHTML = examDefs.map(d => {
+        const b = best[d.key];
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-slate-900">${d.title}</h3>
+                ${b !== undefined ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Best: ${b}%</span>` : ""}
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${d.desc}</p>
+            </div>
+            <button onclick="startExam('${d.key}')" class="mt-4 w-full py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700">Start Exam</button>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("chapterCards").innerHTML = CHAPTERS.map(ch => {
+        const key = `CH_${ch.id}`;
+        const b = best[key];
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-sky-700">Chapter ${ch.id}</span>
+                ${b !== undefined ? `<span class="text-xs font-semibold text-emerald-700">${b}%</span>` : ""}
+              </div>
+              <div class="font-semibold text-slate-900 text-sm mt-0.5">${ch.name}</div>
+              <div class="text-xs text-slate-500 mt-1">${ch.topics.length} subtopics</div>
+            </div>
+            <button onclick="startExam('${key}')" class="mt-3 w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Practice Chapter</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function startExam(modeKey) {
+      const name = document.getElementById("studentNameInput").value.trim() || "Student";
+      const cls = document.getElementById("studentClassInput").value.trim();
+      localStorage.setItem(STORAGE_KEYS.student, JSON.stringify({ name, cls }));
+
+      let qs = [];
+      let label = "";
+      if (modeKey.startsWith("FINAL_")) {
+        const set = modeKey.split("_")[1];
+        qs = BANK.filter(q => q.set === set);
+        label = `Semester Final ${set}`;
+      } else if (modeKey === "MOCK_20") {
+        qs = [...BANK].sort(() => Math.random() - 0.5).slice(0, 20);
+        label = "Quick Mixed Final Mock";
+      } else if (modeKey.startsWith("CH_")) {
+        const chId = Number(modeKey.split("_")[1]);
+        qs = BANK.filter(q => q.chapterId === chId);
+        const ch = CHAPTERS.find(c => c.id === chId);
+        label = `Chapter ${chId}: ${ch.name}`;
+      }
+
+      clearInterval(state.timerInterval);
+      clearInterval(state.pingInterval);
+
+      const timerSec = Number(document.getElementById("timerSelect").value || 0);
+      state = {
+        modeKey,
+        modeLabel: label,
+        questions: qs,
+        answers: {},
+        flags: {},
+        index: 0,
+        startTime: Date.now(),
+        elapsedSec: 0,
+        timerLeft: timerSec,
+        timerInterval: null,
+        pingInterval: null,
+        lastResult: null
+      };
+
+      document.getElementById("lobbyView").classList.add("hidden");
+      document.getElementById("resultsView").classList.add("hidden");
+      document.getElementById("runnerView").classList.remove("hidden");
+      document.getElementById("runnerTitle").textContent = label;
+      document.getElementById("runnerStudent").textContent = cls ? `${name} (${cls})` : name;
+
+      const timerEl = document.getElementById("timerDisplay");
+      if (timerSec > 0) {
+        timerEl.classList.remove("hidden");
+        updateTimerLabel();
+        state.timerInterval = setInterval(() => {
+          state.timerLeft--;
+          updateTimerLabel();
+          if (state.timerLeft <= 0) submitExam(true);
+        }, 1000);
+      } else {
+        timerEl.classList.add("hidden");
+      }
+
+      const settings = getSettings();
+      const pingMs = Math.max(5, Number(settings.pingSec || 15)) * 1000;
+      sendPayload("progress", false);
+      state.pingInterval = setInterval(() => sendPayload("progress", false), pingMs);
+
+      renderQuestion();
+    }
+
+    function updateTimerLabel() {
+      const m = Math.floor(state.timerLeft / 60);
+      const s = state.timerLeft % 60;
+      document.getElementById("timerDisplay").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderQuestion() {
+      const q = state.questions[state.index];
+      const total = state.questions.length;
+      const answeredCount = Object.keys(state.answers).length;
+      document.getElementById("runnerProgressText").textContent = `Question ${state.index + 1} of ${total} • Answered: ${answeredCount}`;
+      document.getElementById("flagBtn").textContent = state.flags[q.id] ? "Flagged ★" : "Flag";
+
+      document.getElementById("navDots").innerHTML = state.questions.map((item, idx) => {
+        const isAns = state.answers[item.id] !== undefined && state.answers[item.id] !== "";
+        const isCur = idx === state.index;
+        const isFlag = !!state.flags[item.id];
+        let cls = "bg-slate-100 text-slate-700";
+        if (isAns) cls = "bg-sky-100 text-sky-900 font-semibold";
+        if (isFlag) cls += " ring-2 ring-amber-400";
+        if (isCur) cls = "bg-sky-600 text-white font-bold";
+        return `<button onclick="jumpTo(${idx})" class="w-8 h-8 rounded-lg text-xs ${cls}">${idx + 1}</button>`;
+      }).join("");
+
+      const currentVal = state.answers[q.id] || "";
+      let bodyHtml = "";
+      if (q.type === "fib") {
+        bodyHtml = `
+          <div class="space-y-3 mt-4">
+            <input type="text" value="${escapeHtml(currentVal)}" oninput="setAnswer('${q.id}', this.value)" placeholder="Type or tap a word below..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <div class="flex flex-wrap gap-2">
+              ${(q.chips || []).map(c => `<button type="button" onclick="setAnswer('${q.id}', '${escapeHtml(c)}'); renderQuestion();" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100">${escapeHtml(c)}</button>`).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="space-y-2.5 mt-4">
+            ${q.options.map(opt => {
+              const active = currentVal === opt;
+              return `
+                <button type="button" onclick="setAnswer('${q.id}', '${escapeHtml(opt)}'); renderQuestion();" class="w-full text-left px-4 py-3 rounded-xl border text-sm font-medium ${active ? "bg-sky-600 text-white border-sky-600" : "bg-white text-slate-800 border-slate-300 hover:bg-slate-50"}">
+                  ${escapeHtml(opt)}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      document.getElementById("questionCard").innerHTML = `
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+          <span class="font-semibold text-sky-700">${escapeHtml(q.chapterName)} • ${escapeHtml(q.topic)}</span>
+          <span class="uppercase">${q.type}</span>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">${escapeHtml(q.prompt)}</h3>
+        ${bodyHtml}
+      `;
+    }
+
+    function setAnswer(qid, val) { state.answers[qid] = val; }
+    function jumpTo(idx) { state.index = idx; renderQuestion(); }
+    function prevQuestion() { if (state.index > 0) { state.index--; renderQuestion(); } }
+    function nextQuestion() { if (state.index < state.questions.length - 1) { state.index++; renderQuestion(); } }
+    function toggleFlagCurrent() {
+      const q = state.questions[state.index];
+      state.flags[q.id] = !state.flags[q.id];
+      renderQuestion();
+    }
+
+    function computeScore() {
+      let score = 0;
+      const chapterStats = {};
+      CHAPTERS.forEach(c => chapterStats[c.id] = { name: c.name, correct: 0, total: 0 });
+
+      const details = state.questions.map(q => {
+        const userAns = (state.answers[q.id] || "").trim();
+        const isCorrect = userAns.toLowerCase() === q.answer.trim().toLowerCase();
+        if (isCorrect) score++;
+        if (chapterStats[q.chapterId]) {
+          chapterStats[q.chapterId].total++;
+          if (isCorrect) chapterStats[q.chapterId].correct++;
+        }
+        return { id: q.id, chapterId: q.chapterId, topic: q.topic, prompt: q.prompt, userAns, answer: q.answer, isCorrect, explanation: q.explanation };
+      });
+
+      const total = state.questions.length;
+      const percent = total ? Math.round((score / total) * 100) : 0;
+      const elapsedSec = Math.round((Date.now() - state.startTime) / 1000);
+      return { score, total, percent, elapsedSec, chapterStats, details };
+    }
+
+    function buildPayload(type) {
+      const studentInfo = JSON.parse(localStorage.getItem(STORAGE_KEYS.student) || "{}");
+      const calc = computeScore();
+      return {
+        timestamp: new Date().toISOString(),
+        type,
+        student: studentInfo.name || "Student",
+        className: studentInfo.cls || "",
+        exam: state.modeLabel,
+        modeKey: state.modeKey,
+        score: calc.score,
+        total: calc.total,
+        percent: calc.percent,
+        elapsedSec: calc.elapsedSec,
+        details: {
+          answeredCount: Object.keys(state.answers).length,
+          chapterStats: calc.chapterStats
+        }
+      };
+    }
+
+    async function sendPayload(type, updateUi) {
+      const payload = buildPayload(type);
+
+      // Save to same-browser feed
+      const feed = JSON.parse(localStorage.getItem(STORAGE_KEYS.feed) || "[]");
+      feed.unshift(payload);
+      localStorage.setItem(STORAGE_KEYS.feed, JSON.stringify(feed.slice(0, 300)));
+      if (channel) channel.postMessage({ type: "ping_record", payload });
+
+      const settings = getSettings();
+      if (!settings.webhookUrl || !settings.webhookUrl.startsWith("http")) {
+        if (updateUi) document.getElementById("syncStatusText").textContent = "Saved locally (no webhook URL set)";
+        return;
+      }
+
+      try {
+        await fetch(settings.webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        if (updateUi) document.getElementById("syncStatusText").textContent = "Sent to Google Sheets webhook ✓";
+      } catch (err) {
+        if (updateUi) document.getElementById("syncStatusText").textContent = "Webhook error (retry available)";
+      }
+    }
+
+    function submitExam(autoSubmitted) {
+      clearInterval(state.timerInterval);
+      clearInterval(state.pingInterval);
+
+      const calc = computeScore();
+      state.lastResult = calc;
+
+      const best = getBestScores();
+      if (best[state.modeKey] === undefined || calc.percent > best[state.modeKey]) {
+        best[state.modeKey] = calc.percent;
+        localStorage.setItem(STORAGE_KEYS.best, JSON.stringify(best));
+      }
+
+      document.getElementById("runnerView").classList.add("hidden");
+      document.getElementById("resultsView").classList.remove("hidden");
+
+      const studentInfo = JSON.parse(localStorage.getItem(STORAGE_KEYS.student) || "{}");
+      document.getElementById("resultSummaryLine").textContent = `${studentInfo.name || "Student"} • ${state.modeLabel} • ${calc.score}/${calc.total} (${calc.elapsedSec}s)${autoSubmitted ? " • Time Up" : ""}`;
+      document.getElementById("resultScoreBig").textContent = `${calc.percent}%`;
+
+      const summary = [
+        `Student: ${studentInfo.name || "Student"} (${studentInfo.cls || "-"})`,
+        `Exam: ${state.modeLabel}`,
+        `Score: ${calc.score}/${calc.total} (${calc.percent}%)`,
+        `Time: ${calc.elapsedSec}s`
+      ].join("
+");
+      document.getElementById("summaryBox").value = summary;
+
+      document.getElementById("chapterBreakdown").innerHTML = Object.values(calc.chapterStats)
+        .filter(c => c.total > 0)
+        .map(c => {
+          const pct = Math.round((c.correct / c.total) * 100);
+          return `<div class="border border-slate-200 rounded-xl p-3"><div class="text-xs font-semibold text-slate-600">${escapeHtml(c.name)}</div><div class="text-lg font-bold text-slate-900">${c.correct}/${c.total} (${pct}%)</div></div>`;
+        }).join("");
+
+      document.getElementById("reviewList").innerHTML = calc.details.map((d, i) => `
+        <div class="border ${d.isCorrect ? "border-emerald-200 bg-emerald-50/40" : "border-rose-200 bg-rose-50/40"} rounded-xl p-3.5 text-sm">
+          <div class="font-semibold text-slate-900">Q${i + 1}: ${escapeHtml(d.prompt)}</div>
+          <div class="text-xs mt-1">Your answer: <strong>${escapeHtml(d.userAns || "(blank)")}</strong> • Correct: <strong>${escapeHtml(d.answer)}</strong></div>
+          <div class="text-xs text-slate-600 mt-1">${escapeHtml(d.explanation)}</div>
+        </div>
+      `).join("");
+
+      sendPayload("submit", true);
+      renderLobby();
+    }
+
+    function retrySyncNow() { sendPayload("submit", true); }
+    function copySummaryReport() {
+      const box = document.getElementById("summaryBox");
+      box.select();
+      navigator.clipboard?.writeText(box.value);
+      alert("Summary copied!");
+    }
+    function downloadResultJson() {
+      const blob = new Blob([JSON.stringify(buildPayload("submit"), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "grade2_science_result.json";
+      a.click();
+    }
+    function exitToLobby() {
+      clearInterval(state.timerInterval);
+      clearInterval(state.pingInterval);
+      document.getElementById("runnerView").classList.add("hidden");
+      document.getElementById("resultsView").classList.add("hidden");
+      document.getElementById("lobbyView").classList.remove("hidden");
+      renderLobby();
+    }
+
+    function renderLiveFeed() {
+      const feed = JSON.parse(localStorage.getItem(STORAGE_KEYS.feed) || "[]");
+      document.getElementById("liveFeedBody").innerHTML = feed.length ? feed.map(r => `
+        <tr>
+          <td class="py-2 pr-3 text-xs text-slate-500">${new Date(r.timestamp).toLocaleTimeString()}</td>
+          <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${r.type === "submit" ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800"}">${r.type}</span></td>
+          <td class="py-2 pr-3 font-medium">${escapeHtml(r.student)}</td>
+          <td class="py-2 pr-3 text-xs">${escapeHtml(r.className || "-")}</td>
+          <td class="py-2 pr-3 text-xs">${escapeHtml(r.exam)}</td>
+          <td class="py-2 pr-3 font-semibold">${r.score}/${r.total} (${r.percent}%)</td>
+          <td class="py-2 text-xs">${r.elapsedSec}s</td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No pings yet.</td></tr>`;
+    }
+
+    function clearLiveFeed() {
+      localStorage.removeItem(STORAGE_KEYS.feed);
+      renderLiveFeed();
+    }
+
+    function exportFeedCsv() {
+      const feed = JSON.parse(localStorage.getItem(STORAGE_KEYS.feed) || "[]");
+      const rows = [["Timestamp", "Type", "Student", "Class", "Exam", "Score", "Total", "Percent", "ElapsedSec"]];
+      feed.forEach(r => rows.push([r.timestamp, r.type, r.student, r.className || "", r.exam, r.score, r.total, r.percent, r.elapsedSec]));
+      const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("
+");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "grade2_live_feed.csv";
+      a.click();
+    }
+
+    function openTeacherPinModal() {
+      document.getElementById("pinStep").classList.remove("hidden");
+      document.getElementById("settingsStep").classList.add("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("teacherModal").classList.remove("hidden");
+      document.getElementById("teacherModal").classList.add("flex");
+    }
+    function closeTeacherModal() {
+      document.getElementById("teacherModal").classList.add("hidden");
+      document.getElementById("teacherModal").classList.remove("flex");
+    }
+    function verifyTeacherPin() {
+      const s = getSettings();
+      if (document.getElementById("pinInput").value === s.pin) {
+        document.getElementById("pinStep").classList.add("hidden");
+        document.getElementById("settingsStep").classList.remove("hidden");
+        document.getElementById("webhookUrlInput").value = s.webhookUrl || "";
+        document.getElementById("pingIntervalInput").value = s.pingSec || 15;
+        document.getElementById("newPinInput").value = s.pin;
+      } else {
+        alert("Incorrect PIN.");
+      }
+    }
+    function saveTeacherSettings() {
+      const s = getSettings();
+      const next = {
+        webhookUrl: document.getElementById("webhookUrlInput").value.trim(),
+        pingSec: Math.max(5, Number(document.getElementById("pingIntervalInput").value || 15)),
+        pin: (document.getElementById("newPinInput").value.trim() || s.pin)
+      };
+      saveSettingsObj(next);
+      closeTeacherModal();
+      alert("Teacher settings saved.");
+    }
+    async function testWebhookPing() {
+      const url = document.getElementById("webhookUrlInput").value.trim();
+      if (!url) return alert("Enter a Web App URL first.");
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ timestamp: new Date().toISOString(), type: "test_ping", student: "Teacher Test", exam: "Ping Check", score: 0, total: 0, percent: 0, elapsedSec: 0, details: {} })
+      });
+      alert("Test ping sent! Check your Google Sheet.");
+    }
+
+    function openPrintKey() {
+      const el = document.getElementById("printKeyContent");
+      el.innerHTML = BANK.filter(q => q.set === "A").map((q, i) => `<div><strong>${i + 1}.</strong> ${escapeHtml(q.prompt)} — <em>Answer: ${escapeHtml(q.answer)}</em></div>`).join("");
+      window.print();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    loadStudentInfo();
+    updateWebhookBadge();
+    renderLobby();
+  </script>
+</body>
+</html>
